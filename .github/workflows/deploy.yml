@@ -1,0 +1,42 @@
+name: Deploy Hotel Booking Frontend
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hotel-booking-frontend-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and Deploy Frontend
+    runs-on: [self-hosted, linux, x64, frontend]
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build React application
+        run: npm run build
+
+      - name: Validate build
+        run: test -f dist/index.html
+
+      - name: Deploy to Nginx web root
+        run: rsync -av --delete dist/ /var/www/hotel-booking/
+
+      - name: Verify Nginx
+        run: curl -fsS http://127.0.0.1/ -o /dev/null
